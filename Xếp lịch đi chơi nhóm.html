@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xếp lịch đi chơi nhóm</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--tx:#1d2420;--mu:#68736c;--bd:#d9ded9;--ac:#1f8f55;--me:#2b6fd6;--cell:#eef0ee;--bad:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141816;--card:#1e2421;--tx:#eaf0ec;--mu:#98a49c;--bd:#323b36;--ac:#3dbb7c;--me:#5b95f0;--cell:#2a312d;--bad:#ff7b6b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141816;--card:#1e2421;--tx:#eaf0ec;--mu:#98a49c;--bd:#323b36;--ac:#3dbb7c;--me:#5b95f0;--cell:#2a312d;--bad:#ff7b6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:780px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:4px 0 2px}h2{font-size:19px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:14px 0}
+.mu{color:var(--mu);font-size:15px}
+input,select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:9px 11px}
+input[type=text]{width:100%}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wrap{overflow-x:auto}
+.grid{display:grid;gap:2px;user-select:none;-webkit-user-select:none}
+.grid.edit{touch-action:none}
+.hd{text-align:center;font-weight:600;font-size:13px;line-height:1.2;padding:4px 0}
+.hl{font-size:11px;color:var(--mu);text-align:right;padding-right:4px;line-height:1;transform:translateY(-5px)}
+.c{height:20px;border-radius:3px;background:var(--cell)}
+.grid.edit .c.on{background:var(--me)}
+.sel{outline:2px solid var(--tx);outline-offset:-2px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;touch-action:none;user-select:none;-webkit-user-select:none;max-width:420px}
+.cal div{text-align:center;padding:8px 0;border-radius:6px;background:var(--cell);font-size:15px;line-height:1.1}
+.cal .h{background:none;padding:2px;font-weight:600;font-size:13px}
+.cal .on{background:var(--ac);color:#fff;font-weight:600}
+.cal .past{opacity:.35}
+.cal small{display:block;font-size:10px;opacity:.8}
+.sg{margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--cell);font-size:16px}
+.badge{display:inline-block;background:var(--ac);color:#fff;border-radius:99px;padding:0 8px;font-size:13px;font-weight:600;margin-right:6px}
+.chips span{display:inline-block;border:1px solid var(--bd);border-radius:99px;padding:0 8px;margin:2px;font-size:14px}
+.hide{display:none}.warn{color:var(--bad)}
+.banner{border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:15px}
+.rec{display:block;width:100%;text-align:left;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Xếp lịch đi chơi nhóm</h1>
+<div class="mu">Ai cũng tạo được sự kiện. Gửi link cho bạn bè, mỗi người tự tô giờ rảnh của mình.</div>
+<div id="conn" class="banner hide"></div>
+<div id="boot" class="mu" style="margin-top:14px">Đang kết nối...</div>
+
+<div id="home" class="hide">
+<section class="card">
+<h2>Tạo sự kiện mới</h2>
+<input id="evname" type="text" maxlength="60" placeholder="Tên sự kiện (ví dụ: Karaoke cuối tháng)" autocomplete="off">
+<p class="mu" style="margin:10px 0 4px">Bấm hoặc kéo để chọn các ngày có thể đi (tối đa 31 ngày):</p>
+<div class="row" style="margin-bottom:6px"><button id="prev">« Trước</button><button id="next">Sau »</button><span id="calmonth" class="mu"></span></div>
+<div id="cal" class="cal"></div>
+<p class="mu" style="margin:10px 0 4px">Giới hạn giờ (đồng hồ 24 giờ):</p>
+<div class="row">Không sớm hơn <select id="g0"></select> không muộn hơn <select id="g1"></select></div>
+<div class="row" style="margin-top:12px"><button class="pri" id="create">Tạo sự kiện</button><span id="cmsg" class="mu"></span></div>
+</section>
+<section class="card hide" id="recbox"><h2>Sự kiện gần đây của tôi</h2><div id="recent"></div></section>
+</div>
+
+<div id="evv" class="hide">
+<div class="row"><button id="back">« Trang chủ</button></div>
+<section class="card">
+<h2 id="evtitle"></h2>
+<div id="evinfo" class="mu"></div>
+<div id="sharebox" class="hide" style="margin-top:10px">
+<div class="mu">Gửi link này cho bạn bè để họ tự tô lịch rảnh:</div>
+<div class="row" style="margin-top:6px"><input id="link" type="text" readonly style="flex:1;min-width:200px"><button class="pri" id="lcopy">Sao chép link</button><button id="lshare" class="hide">Chia sẻ</button></div>
+<div id="lmsg" class="mu"></div>
+</div>
+</section>
+<div id="tabsbox" class="tabs hide"><button id="b2" class="on">Tô lịch của tôi</button><button id="b3">Tổng hợp</button></div>
+
+<div id="p2">
+<section class="card hide" id="mbox">
+<h2>Lịch rảnh của bạn</h2>
+<input id="name" type="text" style="max-width:260px" placeholder="Tên của bạn" maxlength="30" autocomplete="off">
+<p class="mu">Bấm hoặc kéo để tô giờ RẢNH. Bấm lại ô đã tô để bỏ. Lịch tự lưu sau khi bạn tô.</p>
+<div class="wrap"><div id="edit" class="grid edit"></div></div>
+<div class="row" style="margin-top:10px"><button id="clear">Xóa hết</button><span id="msg" class="mu"></span></div>
+</section>
+</div>
+
+<div id="p3" class="hide">
+<section class="card">
+<div class="mu" id="who0">Chưa có ai.</div>
+<div class="wrap"><div id="res" class="grid"></div></div>
+<div id="who" class="mu" style="min-height:48px;margin-top:8px">Chạm vào một ô để xem ai rảnh, ai bận.</div>
+</section>
+<section class="card">
+<h2>Gợi ý giờ đi chơi</h2>
+<label>Cần liên tục <input id="dur" type="number" min="1" max="24" step="0.5" value="5" style="width:80px"> giờ</label>
+<div id="sug"></div>
+</section>
+</div>
+
+<section class="card hide" id="delbox"><button id="del">Xóa sự kiện này</button> <span class="mu">(chỉ người tạo thấy nút này)</span> <span id="dmsg" class="warn"></span></section>
+</div>
+</main>
+<script>
+const APP_URL='https://claude.ai/artifact/8JMHXhZdFPnsE4NNeMyD4M';
+const WD=['T2','T3','T4','T5','T6','T7','CN'],N=48,MAXD=31;
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const tm=s=>pad(Math.floor(s/2))+':'+(s%2?'30':'00');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dparse=k=>{const[a,b,c]=k.split('-');return new Date(+a,b-1,+c)};
+const dlab=k=>{const d=dparse(k);return WD[(d.getDay()+6)%7]+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const rid=()=>{const a='abcdefghijkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<8;i++)s+=a[Math.floor(Math.random()*a.length)];return s};
+for(const s of [$('g0'),$('g1')])for(let h=0;h<=24;h++){const o=document.createElement('option');o.value=h;o.textContent=pad(h)+':00';s.appendChild(o)}
+$('g0').value=8;$('g1').value=23;
+
+let db=null,pid=store.get('w2m-pid')||('p'+rid()),canWrite=true;
+store.set('w2m-pid',pid);
+let ev=null,cur=null,tok=0,mine={},people={},peopleIds=[],pick=null,unsubP=null,touched=false,mineLoaded=false,hasDoc=false;
+
+function copyEl(el,say){
+  el.focus();el.select();el.setSelectionRange(0,99999);let ok=false;
+  try{ok=document.execCommand('copy')}catch(e){}
+  if(ok)say('Đã sao chép.');
+  else if(navigator.clipboard)navigator.clipboard.writeText(el.value).then(()=>say('Đã sao chép.'),()=>say('Hãy giữ ngón tay trên link rồi chọn Copy.'));
+  else say('Hãy giữ ngón tay trên link rồi chọn Copy.');
+}
+function setView(v){$('boot').classList.add('hide');$('home').classList.toggle('hide',v!=='home');$('evv').classList.toggle('hide',v!=='ev')}
+function banner(t){const b=$('conn');b.textContent=t;b.classList.toggle('hide',!t)}
+
+// ---- lịch chọn ngày (trang tạo) ----
+const today=new Date();today.setHours(0,0,0,0);
+let calOff=0;const selDates=new Set();
+function weekStart(){const d=new Date(today);d.setDate(d.getDate()-((d.getDay()+6)%7)+calOff*7);return d}
+function drawCal(){
+  const c=$('cal');c.innerHTML='';
+  WD.forEach(w=>{const x=document.createElement('div');x.className='h';x.textContent=w;c.appendChild(x)});
+  const s=weekStart();
+  for(let i=0;i<42;i++){
+    const d=new Date(s);d.setDate(s.getDate()+i);const k=dkey(d);
+    const x=document.createElement('div');x.dataset.k=k;x.textContent=d.getDate();
+    if(d.getDate()===1||i===0){const m=document.createElement('small');m.textContent='tháng '+(d.getMonth()+1);x.appendChild(m)}
+    if(d<today)x.className='past';else if(selDates.has(k))x.className='on';
+    c.appendChild(x);
+  }
+  const e=new Date(s);e.setDate(s.getDate()+41);
+  $('calmonth').textContent=pad(s.getDate())+'/'+pad(s.getMonth()+1)+' - '+pad(e.getDate())+'/'+pad(e.getMonth()+1)+'/'+e.getFullYear();
+}
+$('prev').onclick=()=>{calOff=Math.max(0,calOff-4);drawCal()};
+$('next').onclick=()=>{calOff+=4;drawCal()};
+let cd=null;
+const calCell=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.dataset&&el.dataset.k&&!el.classList.contains('past')?el:null};
+function calSet(c,v){
+  if(v&&selDates.size>=MAXD){$('cmsg').textContent='Tối đa '+MAXD+' ngày.';return}
+  v?selDates.add(c.dataset.k):selDates.delete(c.dataset.k);c.classList.toggle('on',v);
+}
+$('cal').addEventListener('pointerdown',e=>{const c=calCell(e);if(!c)return;cd=!selDates.has(c.dataset.k);calSet(c,cd);$('cal').setPointerCapture(e.pointerId);e.preventDefault()});
+$('cal').addEventListener('pointermove',e=>{if(cd===null)return;const c=calCell(e);if(c&&selDates.has(c.dataset.k)!==cd)calSet(c,cd)});
+for(const t of ['pointerup','pointercancel'])$('cal').addEventListener(t,()=>{cd=null});
+
+// ---- sự kiện gần đây (lưu trên máy này) ----
+function recents(){try{const a=JSON.parse(store.get('w2m-recent')||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.i==='string'&&typeof x.n==='string'):[]}catch(e){return[]}}
+function remember(i,n){store.set('w2m-recent',JSON.stringify([{i,n},...recents().filter(x=>x.i!==i)].slice(0,20)))}
+function forget(i){store.set('w2m-recent',JSON.stringify(recents().filter(x=>x.i!==i)))}
+function drawRecent(){
+  const r=recents(),box=$('recent');box.innerHTML='';$('recbox').classList.toggle('hide',!r.length);
+  r.forEach(x=>{const b=document.createElement('button');b.className='rec';b.textContent=x.n;b.onclick=()=>{location.hash=x.i};box.appendChild(b)});
+}
+
+// ---- tạo sự kiện ----
+$('create').onclick=async()=>{
+  const n=$('evname').value.trim(),m=$('cmsg'),a=+$('g0').value,b=+$('g1').value;
+  if(!db){m.textContent='Chưa kết nối được dữ liệu chung.';return}
+  if(!n){m.textContent='Nhập tên sự kiện.';return}
+  if(!selDates.size){m.textContent='Chọn ít nhất 1 ngày.';return}
+  if(b<=a){m.textContent='Giờ muộn nhất phải sau giờ sớm nhất.';return}
+  m.textContent='Đang tạo...';$('create').disabled=true;
+  const id=rid();
+  try{
+    await db.doc('events/'+id).set({n,d:[...selDates].sort(),a,b,c:pid,t:Date.now()});
+    remember(id,n);m.textContent='';$('evname').value='';selDates.clear();drawCal();
+    location.hash=id;route();
+  }catch(e){m.textContent=writeErr(e)}
+  $('create').disabled=false;
+};
+function writeErr(e){
+  const c=e&&e.code;
+  if(c==='invalid_argument')return 'Tài khoản này chỉ có quyền xem nên không ghi được. Chủ trang cần đặt quyền chia sẻ là Người đóng góp (Contributor).';
+  if(c==='quota_exceeded')return 'Kho dữ liệu đã đầy.';
+  return 'Không lưu được, hãy thử lại.';
+}
+
+// ---- mở sự kiện từ link ----
+function validEvent(x){
+  if(!x||typeof x.n!=='string'||!Array.isArray(x.d)||!x.d.length||x.d.length>60)return null;
+  if(!x.d.every(k=>typeof k==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(k)))return null;
+  if(!(x.a>=0&&x.b<=24&&x.a<x.b))return null;
+  return {n:x.n,d:x.d,a:+x.a,b:+x.b,c:String(x.c||'')};
+}
+function route(){
+  let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}
+  if(/^[a-z0-9]{4,20}$/.test(id))openEvent(id);else goHome();
+}
+function unsub(){if(unsubP){unsubP();unsubP=null}}
+function goHome(){unsub();cur=null;ev=null;tok++;setView('home');drawRecent()}
+async function openEvent(id){
+  if(cur===id&&ev)return;
+  const my=++tok;unsub();cur=id;ev=null;people={};peopleIds=[];mine={};pick=null;touched=false;mineLoaded=false;hasDoc=false;
+  setView('ev');
+  for(const x of ['sharebox','tabsbox','mbox','delbox'])$(x).classList.add('hide');
+  $('evtitle').textContent='Đang tải...';$('evinfo').textContent='';
+  if(!db){$('evtitle').textContent='Chưa mở được sự kiện';$('evinfo').textContent='Chưa kết nối được dữ liệu chung.';return}
+  let snap;
+  try{snap=await db.doc('events/'+id).get()}catch(e){if(my===tok){$('evtitle').textContent='Không tải được sự kiện';$('evinfo').textContent='Hãy thử tải lại trang.'}return}
+  if(my!==tok)return;
+  const e=snap.exists?validEvent(snap.data()):null;
+  if(!e){$('evtitle').textContent='Không tìm thấy sự kiện';$('evinfo').textContent='Link sai hoặc sự kiện đã bị xóa.';return}
+  setEvent(e);
+}
+function setEvent(e){
+  ev=e;remember(cur,e.n);
+  $('evtitle').textContent=e.n;
+  $('evinfo').textContent=e.d.length+' ngày · giờ '+pad(e.a)+':00 - '+pad(e.b)+':00';
+  const base=/^https:\/\//.test(APP_URL)?APP_URL:location.href.split('#')[0];
+  $('link').value=base+'#'+cur;$('lmsg').textContent='';
+  $('lshare').classList.toggle('hide',!navigator.share);
+  for(const x of ['sharebox','tabsbox','mbox'])$(x).classList.remove('hide');
+  $('delbox').classList.toggle('hide',!(e.c&&e.c===pid));$('dmsg').textContent='';
+  $('name').value=store.get('w2m-name')||'';$('msg').textContent='';
+  tab(2);buildGrids();
+  unsubP=db.collection('events/'+cur+'/people').onSnapshot(onPeople,()=>{$('who0').textContent='Mất kết nối dữ liệu chung, hãy tải lại trang.'});
+}
+$('lcopy').onclick=()=>copyEl($('link'),t=>{$('lmsg').textContent=t});
+$('lshare').onclick=()=>{try{navigator.share({title:ev.n,url:$('link').value}).catch(()=>{})}catch(e){}};
+$('back').onclick=()=>{location.hash='';route()};
+window.addEventListener('hashchange',route);
+
+function tab(n){$('p2').classList.toggle('hide',n!==2);$('p3').classList.toggle('hide',n!==3);$('b2').classList.toggle('on',n===2);$('b3').classList.toggle('on',n===3)}
+$('b2').onclick=()=>tab(2);$('b3').onclick=()=>tab(3);
+
+// ---- dữ liệu người tô ----
+function decodeP(x,id){
+  if(!x||typeof x.n!=='string'||!Array.isArray(x.s)||x.s.length!==ev.d.length)return null;
+  const W=(ev.b-ev.a)*2,bits={};
+  for(let i=0;i<ev.d.length;i++){const s=x.s[i];if(typeof s!=='string'||s.length!==W||/[^01]/.test(s))return null;bits[ev.d[i]]=s}
+  return {id,name:x.n.slice(0,30),bits};
+}
+function onPeople(snap){
+  if(!ev)return;
+  people={};peopleIds=snap.docs.map(d=>d.id);
+  snap.docs.forEach(d=>{const p=decodeP(d.data(),d.id);if(p)people[d.id]=p});
+  if(!mineLoaded){
+    mineLoaded=true;
+    const p=people[pid];
+    if(p){hasDoc=true;if(!touched){
+      const a2=ev.a*2;mine={};
+      ev.d.forEach(k=>{const arr=new Array(N).fill(false);for(let j=0;j<p.bits[k].length;j++)arr[a2+j]=p.bits[k][j]==='1';mine[k]=arr});
+      $('name').value=p.name;paintEdit();
+    }}
+  }
+  paintRes();
+}
+const free=(p,k,s)=>!!p.bits[k]&&p.bits[k][s-ev.a*2]==='1';
+
+// ---- lưới ----
+function buildGrids(){
+  const D=ev.d,a=ev.a*2,b=ev.b*2,tpl='38px repeat('+D.length+',minmax(46px,1fr))';
+  for(const [el,t] of [[$('edit'),'e'],[$('res'),'r']]){
+    el.style.gridTemplateColumns=tpl;el.style.minWidth=(38+D.length*48)+'px';el.innerHTML='';
+    el.appendChild(document.createElement('div'));
+    D.forEach(k=>{const x=document.createElement('div');x.className='hd';x.textContent=dlab(k);el.appendChild(x)});
+    for(let s=a;s<b;s++){
+      const l=document.createElement('div');l.className='hl';l.textContent=s%2?'':pad(s/2)+'h';el.appendChild(l);
+      D.forEach(k=>{const c=document.createElement('div');c.className='c';c.dataset.k=k;c.dataset.s=s;c.dataset.t=t;el.appendChild(c)});
+    }
+  }
+  paintEdit();paintRes();
+}
+let drag=null;
+const eCell=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&el.dataset&&el.dataset.t==='e'?el:null};
+const getC=c=>!!(mine[c.dataset.k]&&mine[c.dataset.k][c.dataset.s]);
+const setC=(c,v)=>{const k=c.dataset.k;if(!mine[k])mine[k]=new Array(N).fill(false);mine[k][c.dataset.s]=v;c.classList.toggle('on',v)};
+$('edit').addEventListener('pointerdown',e=>{const c=eCell(e);if(!c)return;drag=!getC(c);setC(c,drag);$('edit').setPointerCapture(e.pointerId);e.preventDefault()});
+$('edit').addEventListener('pointermove',e=>{if(drag===null)return;const c=eCell(e);if(c&&getC(c)!==drag)setC(c,drag)});
+for(const t of ['pointerup','pointercancel'])$('edit').addEventListener(t,()=>{if(drag===null)return;drag=null;touched=true;scheduleSave()});
+$('clear').onclick=()=>{mine={};touched=true;paintEdit();scheduleSave()};
+$('name').addEventListener('input',()=>{store.set('w2m-name',$('name').value.trim());if(touched||hasDoc)scheduleSave()});
+
+// ---- tự lưu ----
+let saveT=null,saving=false,again=false;
+function scheduleSave(){clearTimeout(saveT);$('msg').textContent='';saveT=setTimeout(save,700)}
+async function save(){
+  if(!ev||!db)return;
+  const n=$('name').value.trim(),m=$('msg');
+  if(!n){m.textContent='Nhập tên của bạn để lưu lịch.';return}
+  if(saving){again=true;return}
+  saving=true;again=false;
+  const a=ev.a*2,b=ev.b*2;
+  const s=ev.d.map(k=>{let t='';for(let i=a;i<b;i++)t+=(mine[k]&&mine[k][i])?'1':'0';return t});
+  const id=cur;
+  try{await db.doc('events/'+id+'/people/'+pid).set({n,s,t:Date.now()});hasDoc=true;if(id===cur)m.textContent='Đã lưu ✓'}
+  catch(e){if(id===cur)m.textContent=writeErr(e)}
+  saving=false;if(again&&id===cur)save();
+}
+
+// ---- tổng hợp ----
+function paintEdit(){document.querySelectorAll('#edit .c').forEach(c=>c.classList.toggle('on',getC(c)))}
+function paintRes(){
+  if(!ev)return;
+  const P=Object.values(people).sort((x,y)=>x.name.localeCompare(y.name)),tot=P.length;
+  $('who0').textContent=tot?('Đã có '+tot+' người: '+P.map(p=>p.name).join(', ')):'Chưa có ai tô lịch. Gửi link cho bạn bè nhé.';
+  document.querySelectorAll('#res .c').forEach(c=>{
+    let n=0;P.forEach(p=>{if(free(p,c.dataset.k,+c.dataset.s))n++});
+    c.style.background=n?'color-mix(in srgb,var(--ac) '+Math.round(15+85*n/tot)+'%,var(--cell))':'';
+    c.classList.toggle('sel',c.dataset.k+'|'+c.dataset.s===pick);
+  });
+  showWho();suggest();
+}
+function showWho(){
+  const w=$('who');
+  if(!pick){w.textContent='Chạm vào một ô để xem ai rảnh, ai bận.';return}
+  const[k,ss]=pick.split('|'),s=+ss,fr=[],bu=[];
+  Object.values(people).forEach(p=>(free(p,k,s)?fr:bu).push(p.name));
+  w.innerHTML='<b></b><div>Rảnh (<span class="n"></span>): <span class="chips" data-f></span></div><div>Bận: <span class="chips" data-b></span></div>';
+  w.querySelector('b').textContent=dlab(k)+' '+tm(s)+' - '+tm(s+1);
+  w.querySelector('.n').textContent=fr.length;
+  for(const [sel,a] of [['[data-f]',fr],['[data-b]',bu]]){const el=w.querySelector(sel);if(!a.length)el.textContent='(không ai)';a.forEach(n=>{const x=document.createElement('span');x.textContent=n;el.appendChild(x)})}
+}
+$('res').addEventListener('click',e=>{
+  const c=e.target;if(!c.dataset||c.dataset.t!=='r')return;
+  pick=c.dataset.k+'|'+c.dataset.s;paintRes();
+});
+function suggest(){
+  const box=$('sug');box.innerHTML='';if(!ev)return;
+  const D=Math.max(1,Math.round((+$('dur').value||5)*2)),P=Object.values(people),n=P.length,a=ev.a*2,b=ev.b*2;
+  if(n<2){box.innerHTML='<div class="mu">Cần ít nhất 2 người để gợi ý.</div>';return}
+  let any=false;
+  for(let th=n;th>=Math.max(2,n-2);th--){
+    const items=[];
+    ev.d.forEach(k=>{
+      let run=null;
+      for(let s=a;s+D<=b;s++){
+        const who=P.filter(p=>{for(let j=0;j<D;j++)if(!free(p,k,s+j))return false;return true}).map(p=>p.name).sort();
+        const ok=who.length===th,key=ok?who.join('|'):null;
+        if(ok&&run&&run.key===key)run.last=s;
+        else{if(run)items.push(run);run=ok?{k,first:s,last:s,key,who}:null}
+      }
+      if(run)items.push(run);
+    });
+    if(!items.length)continue;any=true;
+    const h=document.createElement('div');h.style.cssText='font-weight:600;margin-top:10px';
+    h.textContent=th===n?'Đủ '+n+' người':th+' người';box.appendChild(h);
+    items.forEach(r=>{
+      const x=document.createElement('div');x.className='sg';
+      const bd=document.createElement('span');bd.className='badge';bd.textContent=r.who.length+' người';
+      const t=document.createElement('b');t.textContent=dlab(r.k)+': ';
+      const sp=document.createElement('span');
+      sp.textContent=r.first===r.last?('bắt đầu '+tm(r.first)+' - kết thúc '+tm(r.first+D)):('bắt đầu từ '+tm(r.first)+' đến '+tm(r.last)+' (kết thúc '+tm(r.first+D)+' - '+tm(r.last+D)+')');
+      const w=document.createElement('div');w.className='mu';w.textContent='Rảnh: '+r.who.join(', ');
+      x.append(bd,t,sp,w);box.appendChild(x);
+    });
+  }
+  if(!any)box.innerHTML='<div class="mu">Chưa có khung giờ liên tục '+(D/2)+' giờ cho nhiều người cùng rảnh.</div>';
+}
+$('dur').oninput=suggest;
+
+// ---- xóa sự kiện (chỉ người tạo) ----
+let armed=false;
+$('del').onclick=async()=>{
+  const b=$('del');
+  if(!armed){armed=true;b.textContent='Bấm lần nữa để xóa hẳn';setTimeout(()=>{armed=false;b.textContent='Xóa sự kiện này'},4000);return}
+  armed=false;b.textContent='Xóa sự kiện này';
+  const id=cur;
+  try{
+    for(const p of peopleIds)await db.doc('events/'+id+'/people/'+p).delete();
+    await db.doc('events/'+id).delete();
+    forget(id);location.hash='';route();
+  }catch(e){$('dmsg').textContent='Không xóa được.'}
+};
+
+// ---- khởi động ----
+drawCal();
+(async()=>{
+  try{db=(typeof claude!=='undefined')?await claude.use('db'):null}catch(e){db=null}
+  try{const u=(typeof claude!=='undefined')?await claude.use('user'):null;if(u){const id=await u.id();if(id)pid=id;if((await u.can('data.write'))===false)canWrite=false}}catch(e){}
+  if(!db)banner('Chưa kết nối được kho dữ liệu chung nên không tạo hay lưu được sự kiện. Hãy mở trang này bằng link đã đăng nhập.');
+  else if(!canWrite)banner('Bạn đang ở chế độ chỉ xem nên không tạo hoặc lưu lịch được. Chủ trang cần đặt quyền chia sẻ là Người đóng góp (Contributor).');
+  $('create').disabled=!db;
+  route();
+})();
+</script>
+</body>
+</html>
